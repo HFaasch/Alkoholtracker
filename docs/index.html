@@ -58,6 +58,7 @@ nav a[aria-current]{color:var(--ink);border-color:var(--acc)}
 label{display:block;font-weight:600;font-size:15px}
 input:not([type=checkbox]),select{display:block;width:100%;height:48px;font-size:16px;font-weight:400;margin-top:4px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}.full{grid-column:1/-1}
+textarea{display:block;width:100%;font:inherit;font-size:16px;font-weight:400;color:inherit;margin-top:4px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}summary{cursor:pointer;font-weight:600;min-height:44px;padding-top:10px}
 fieldset{border:0;padding:0;margin:0}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--acc)}
 dialog{border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink);width:100%;max-width:560px;margin:auto auto 0;padding:20px 16px 24px;max-height:92dvh;overflow:auto}
@@ -95,8 +96,10 @@ a{color:var(--acc)}
  <p class="soft" style="margin:8px 0 28px">Gerechnet wird mit Watson-Formel und Widmark. Ohne Angabe beim Geschlecht gilt der höhere, vorsichtigere Wert. Essen, Medikamente und Krankheiten sind nicht berücksichtigt.</p>
  <h2>Tageswechsel</h2><label>Ein neuer Tag beginnt um<select id="s-cut"><option value="0">0 Uhr</option><option value="3">3 Uhr</option><option value="5">5 Uhr</option><option value="6">6 Uhr</option></select></label><p class="soft" style="margin-top:8px">So zählt ein Getränk um 1 Uhr nachts noch zum Abend davor.</p></fieldset>
  <p id="saved" role="status" style="min-height:1.5em;font-weight:600;margin-top:12px"></p></section>
- <section><h2>Sicherung</h2><p class="soft" id="bhint">Die Datei enthält alle Einträge, Getränke und Einstellungen. Damit kannst du sie aufheben oder auf ein anderes Gerät mitnehmen.</p>
- <button class="btn2 wide" id="bsave">Sicherung speichern</button><button class="btn2 wide" id="bload">Sicherung einlesen</button><input type="file" id="bfile" accept=".json,application/json" hidden aria-label="Sicherungsdatei"><p id="bmsg" role="status" style="min-height:1.5em;font-weight:600;margin-top:12px"></p></section>
+ <section><h2>Sicherung und Import</h2><p class="soft" id="bhint">Die Datei enthält alle Einträge, Getränke und Einstellungen. Damit kannst du sie aufheben oder auf ein anderes Gerät mitnehmen.</p>
+ <button class="btn2 wide" id="bsave">Sicherung speichern</button><button class="btn2 wide" id="bload">Sicherung oder AlcoTrack-CSV einlesen</button><input type="file" id="bfile" hidden aria-label="Sicherungsdatei">
+ <p class="soft" style="margin-top:10px">In AlcoTrack findest du die passende Datei unter „Backups“, „Getränke als CSV exportieren“. Einträge, die schon übernommen sind, werden nicht doppelt angelegt.</p>
+ <details style="margin-top:14px"><summary>Ohne Datei übertragen</summary><p class="soft" style="margin:4px 0 0">Kopiere die Sicherung in der einen App und füge sie in der anderen hier ein.</p><button class="btn2 wide" id="bcopy">Sicherung als Text kopieren</button><label style="margin-top:14px">Kopierte Sicherung<textarea id="b-text" rows="3" autocomplete="off" spellcheck="false" placeholder="hier einfügen"></textarea></label><button class="btn2 wide" id="bpaste">Text einlesen</button></details><p id="bmsg" role="status" style="min-height:1.5em;font-weight:600;margin-top:12px"></p></section>
 </main>
 <nav aria-label="Ansichten"><a href="#heute">Heute</a><a href="#verlauf">Verlauf</a><a href="#einstellungen">Einstellungen</a></nav>
 <div id="toast" role="status" hidden><span></span><button id="undo">Rückgängig</button></div>
@@ -163,14 +166,14 @@ async function connect(){const T=setTimeout(()=>{stale=true;status()},1e4);
   flush();
  }catch{clearTimeout(T);mode='local';status()}}
 
-/* Promille: Watson-Körperwasser, Widmark, Aufnahme über 30 Minuten, kein Resorptionsabzug */
-const M5=3e5;
+/* Promille: Watson-Körperwasser, Widmark, Aufnahme über die Trinkdauer, mindestens 30 Minuten, kein Resorptionsabzug */
+const M5=3e5,A=e=>Math.max(30,+e.dur||0)*6e4;
 function curve(beta){if(!(S.kg&&S.cm&&S.year))return null;const now=Date.now(),age=new Date().getFullYear()-S.year;
  const m=2.447-.09516*age+.1074*S.cm+.3362*S.kg,f=-2.097+.1069*S.cm+.2466*S.kg,w=S.sex==='m'?m:S.sex==='f'?f:Math.min(m,f);
  const ds=L.filter(e=>e.at<=now&&e.at>now-72*H);if(!ds.length||w<=0)return null;
  let t=Math.min(...ds.map(e=>e.at)),c=0,p=[];
  for(let i=0;i<3000;i++,t+=M5){if(c<=0){if(t>now)break;p=[]}
-  p.push([t,c]);let a=0;for(const e of ds){const o=Math.min(t+M5,e.at+18e5)-Math.max(t,e.at);if(o>0)a+=gr(e)*o/18e5}
+  p.push([t,c]);let a=0;for(const e of ds){const o=Math.min(t+M5,e.at+A(e))-Math.max(t,e.at);if(o>0)a+=gr(e)*o/A(e)}
   c=Math.max(0,c+a*.8/(1.055*w)-beta/12);if(c===0&&t+M5>now){p.push([t+M5,0]);break}}
  const end=p.at(-1)?.[0];if(!end||end<=now||p.length<3)return null;
  const at=x=>{const i=Math.max(0,Math.min(p.length-2,Math.floor((x-p[0][0])/M5))),[a,y]=p[i],[,z]=p[i+1];return y+(z-y)*Math.min(1,Math.max(0,(x-a)/M5))};
@@ -257,7 +260,7 @@ $('f').onsubmit=ev=>{ev.preventDefault();const v=vals(),e={name:v.name.trim(),ki
  let at=0,n=1;if(log){n=num(v.n);at=v.at?new Date(v.at).getTime():Date.now();if(form.id&&v.at&&v.at===local(form.at))at=form.at;if(!m&&!(n>=1&&n<=50&&n%1===0))m='Bitte eine Anzahl zwischen 1 und 50 eingeben.';else if(!m&&!(at>0))m='Bitte den Zeitpunkt prüfen.';else if(!m&&at>Date.now()+6e4)m='Der Zeitpunkt liegt in der Zukunft.'}
  if(m){$('err').textContent=m;return}
  const f=form;$('dlg').close();
- if(log){if(!f.id&&v.fav)put('drinks/'+uid(),{...e,o:Date.now()});const id=f.id||uid();put('log/'+id,{...e,n,at,note:v.note.trim()});say(`${e.name} gespeichert, ${nf(gr({...e,n}))} g`,f.id?null:()=>put('log/'+id,null))}
+ if(log){if(!f.id&&v.fav)put('drinks/'+uid(),{...e,o:Date.now()});const id=f.id||uid();put('log/'+id,{...e,n,at,note:v.note.trim(),...(f.dur?{dur:f.dur}:{})});say(`${e.name} gespeichert, ${nf(gr({...e,n}))} g`,f.id?null:()=>put('log/'+id,null))}
  else put('drinks/'+(f.id||uid()),{...e,o:f.o??Date.now()})};
 $('cancel').onclick=()=>$('dlg').close();$('dlg').addEventListener('close',()=>form=null);
 $('del').onclick=()=>{const f=form;$('dlg').close();
@@ -265,7 +268,7 @@ $('del').onclick=()=>{const f=form;$('dlg').close();
  else{const o=D.find(x=>x.id===f.id);if(!o)return;const b=BASE.some(x=>x.id===f.id);put('drinks/'+f.id,b?{hidden:true}:null);say('Getränk entfernt, Einträge bleiben',()=>put('drinks/'+f.id,clean(o)))}};
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='pnow'||b.classList.contains('setup')){if(b.id==='pnow'&&S.kg&&S.cm&&S.year)$('bac').scrollIntoView({block:'start'});else{toBody=true;location.hash='einstellungen'}return}const x=b.dataset;
  if(x.d){const d=D.find(q=>q.id===x.d),id=uid();put('log/'+id,{name:d.name,kind:d.kind,ml:d.ml,pct:d.pct,price:d.price??null,n:1,at:Date.now(),note:''});say(`${d.name} eingetragen, ${nf(gr(d))} g`,()=>put('log/'+id,null))}
- else if(x.e){const e=L.find(q=>q.id===x.e);if(e)open({type:'log',id:e.id,at:e.at},{...shown(e),at:local(e.at)})}
+ else if(x.e){const e=L.find(q=>q.id===x.e);if(e)open({type:'log',id:e.id,at:e.at,dur:e.dur},{...shown(e),at:local(e.at)})}
  else if(x.f){const d=D.find(q=>q.id===x.f);if(d)open({type:'drink',id:d.id,o:d.o},shown(d))}
  else if(x.k){sel=x.k;verlauf()}else if(x.r){range=x.r;pick=null;verlauf()}else if(x.b){pick=+x.b;verlauf()}});
 $('other').onclick=()=>open({type:'log'},{});$('dnew').onclick=()=>open({type:'drink'},{});
@@ -277,22 +280,40 @@ $('csv').onclick=async()=>{const q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="
  try{await dl.save({filename:'alkoholtracker.csv',data})}catch{say('Die Datei wurde nicht gespeichert.')}};
 /* Sicherung: gleiche Kennungen ersetzen sich, doppelt Einlesen verdoppelt nichts */
 const ready=()=>mode==='local'||(ok.log&&ok.drinks&&ok.settings);
-$('bsave').onclick=async()=>{if(!ready()){$('bmsg').textContent='Die Einträge sind noch nicht vollständig geladen.';return}
- const data=JSON.stringify({app:'alkoholtracker',version:1,log:view('log'),drinks:view('drinks'),settings:box.settings||srv.settings||null},null,1);
- try{await dl.save({filename:`alkoholtracker-sicherung-${key(new Date())}.json`,data});$('bmsg').textContent='Sicherung erstellt.'}catch{$('bmsg').textContent='Die Datei wurde nicht gespeichert.'}};
+const pack=()=>JSON.stringify({app:'alkoholtracker',version:1,log:view('log'),drinks:view('drinks'),settings:box.settings||srv.settings||null});
+const wait=()=>{if(ready())return false;$('bmsg').textContent='Die Einträge sind noch nicht vollständig geladen. Bitte gleich noch einmal versuchen.';return true};
+$('bsave').onclick=async()=>{if(wait())return;const name=`alkoholtracker-sicherung-${key(new Date())}.json`;
+ try{await dl.save({filename:name,data:pack()});$('bmsg').textContent=`Sicherung erstellt: ${name}`}catch(e){$('bmsg').textContent=e?.code==='declined'?'Die Datei wurde nicht gespeichert.':'Hier lässt sich keine Datei speichern. Nimm stattdessen „Ohne Datei übertragen“.'}};
+$('bcopy').onclick=async()=>{if(wait())return;const t=pack();try{await navigator.clipboard.writeText(t);$('bmsg').textContent='Sicherung kopiert. Füge sie jetzt in der anderen App ein.'}catch{$('b-text').value=t;$('b-text').select();$('bmsg').textContent='Bitte den markierten Text im Feld von Hand kopieren.'}};
 $('bload').onclick=()=>$('bfile').click();
 const okId=i=>/^[\w-]{1,60}$/.test(i)&&i!=='__proto__',inR=(x,a,b)=>typeof x==='number'&&x>=a&&x<=b,txt=(x,n)=>String(x??'').slice(0,n);
 const base=d=>d&&inR(d.ml,.1,5000)&&inR(d.pct,0,96)&&d.name?{name:txt(d.name,60),kind:ICON[d.kind]?d.kind:'beer',ml:d.ml,pct:d.pct,price:inR(d.price,0,1e5)?d.price:null}:null;
-$('bfile').onchange=async ev=>{const file=ev.target.files[0];ev.target.value='';if(!file)return;const m=$('bmsg');
- if(!ready()){m.textContent='Die Einträge sind noch nicht vollständig geladen. Bitte gleich noch einmal versuchen.';return}
- let j;try{j=JSON.parse(await file.text())}catch{}
- if(j?.app!=='alkoholtracker'||j.version!==1||typeof j.log!=='object'){m.textContent='Das ist keine Sicherung dieser App. Es wurde nichts geändert.';return}
+/* Auch die CSV-Datei dieser App: ohne Kennungen, darum vorhandene gleiche Einträge überspringen */
+function csvRows(t,sep=';'){const rows=[];let f=[''],q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c!=='"')f[f.length-1]+=c;else if(t[i+1]==='"'){f[f.length-1]+='"';i++}else q=false}else if(c==='"')q=true;else if(c===sep)f.push('');else if(c==='\n'){rows.push(f);f=['']}else if(c!=='\r')f[f.length-1]+=c}rows.push(f);return rows}
+/* AlcoTrack-Export: Spalten nach Namen suchen, Kosten unter oder gleich 0 heißen „kein Preis“ */
+const GLASS={beer:/beer/,wine:/wine/,flute:/champagne|flute|sparkling/,shot:/shot/,long:/martini|cocktail|old_fashioned|longdrink|highball|tumbler/};
+function alcoLog(t){const h0=t.split(/\r?\n/)[0],[h,...rows]=csvRows(t,h0.includes(';')?';':','),c=Object.fromEntries(h.map((x,i)=>[x.trim(),i])),log={};let known=0;
+ for(const x of rows){if(x.length<h.length)continue;const g=k=>(x[c[k]]??'').trim(),id='alco-'+g('id'),pct=num(g('abv_pct')),cost=num(g('cost')),dur=num(g('duration_min'));if(view('log')[id]){known++;continue}
+  log[id]={name:g('name')||'Getränk',at:new Date(g('start_date')+'T'+g('start_time')).getTime(),n:1,ml:num(g('volume_ml')),pct,price:cost>0?cost:null,dur:dur>0?dur:null,note:'',kind:Object.keys(GLASS).find(k=>GLASS[k].test(g('glass_icon')))||(pct>=25?'shot':pct>=9?'wine':'beer')}}
+ return{log,known}}
+function csvLog(t){const rows=csvRows(t);
+ const sig=e=>[Math.floor(e.at/6e4),e.name,e.ml,e.pct].join('|'),have=new Map(),log={};for(const e of L)have.set(sig(e),(have.get(sig(e))||0)+1);
+ const un=x=>x.replace(/^'(?=[=+\-@])/,'');
+ rows.slice(1).forEach((x,i)=>{if(x.length<9)return;const e={at:new Date(x[0]+'T'+x[1]).getTime(),name:un(x[2]),n:num(x[3]),ml:num(x[4]),pct:num(x[5]),price:num(x[7]),note:un(x[8])},h=have.get(sig(e))||0;if(h){have.set(sig(e),h-1);return}
+  e.kind=D.find(d=>d.name===e.name)?.kind||(e.pct>=25?'shot':e.pct>=9?'wine':'beer');log['csv'+(e.at||0).toString(36)+'-'+i]=e});return log}
+function load(t){const m=$('bmsg');if(wait())return false;t=String(t).replace(/^\ufeff/,'').trim();let j=null,known=0;const head=t.split(/\r?\n/)[0];
+ if(!t){m.textContent='Da ist nichts drin. Es wurde nichts geändert.';return false}
+ if(['id','start_date','start_time','volume_ml','abv_pct'].every(k=>head.split(/[;,]/).includes(k))){const a=alcoLog(t);known=a.known;j={app:'alkoholtracker',version:1,log:a.log}}
+ else if(/^"?Datum"?;/.test(t))j={app:'alkoholtracker',version:1,log:csvLog(t)};else try{j=JSON.parse(t)}catch{}
+ if(j?.app!=='alkoholtracker'||j.version!==1||!j.log||typeof j.log!=='object'){m.textContent='Diese Datei kennt die App nicht. Es geht eine Sicherung dieser App oder der CSV-Export aus AlcoTrack. Es wurde nichts geändert.';return false}
  const ops={};let n=0,bad=0;
- for(const[i,e]of Object.entries(j.log||{})){const b=base(e);if(okId(i)&&b&&inR(e.at,1,4e12)){ops['log/'+i]={...b,n:inR(e.n,1,50)?e.n:1,at:e.at,note:txt(e.note,300)};n++}else bad++}
+ for(const[i,e]of Object.entries(j.log||{})){const b=base(e);if(okId(i)&&b&&inR(e.at,1,4e12)){ops['log/'+i]={...b,n:inR(e.n,1,50)?e.n:1,at:e.at,note:txt(e.note,300),...(inR(e.dur,1,1440)?{dur:e.dur}:{})};n++}else bad++}
  for(const[i,d]of Object.entries(j.drinks||{})){const b=base(d);if(okId(i)&&(b||d?.hidden))ops['drinks/'+i]=d.hidden?{hidden:true}:{...b,o:inR(d.o,0,1e15)?d.o:Date.now()};else bad++}
  if(j.settings&&typeof j.settings==='object'){const q={...DEF};for(const k of SF){const v=j.settings[k];if(k==='sex'?['','m','f'].includes(v):k==='beta'?[.1,.15,.2].includes(v):k==='cut'?[0,3,5,6].includes(v):inR(v,...RNG[k]))q[k]=v}ops.settings=q}
  Object.assign(box,ops);const st=keep();render();fillSet();flush();
- m.textContent=(n===1?'1 Eintrag':nf(n)+' Einträge')+' eingelesen.'+(bad?` ${bad} fehlerhafte ausgelassen.`:'')+(st?'':' Der Browser konnte sie nicht dauerhaft sichern.')};
+ m.textContent=(n===1?'1 Eintrag':nf(n)+' Einträge')+' eingelesen.'+(known?` ${known} waren schon da.`:'')+(bad?` ${bad} fehlerhafte ausgelassen.`:'')+(st?'':' Der Browser konnte sie nicht dauerhaft sichern.');return true}
+$('bfile').onchange=async ev=>{const i=ev.target,file=i.files[0];if(!file)return;let t;try{t=await file.text()}catch{$('bmsg').textContent='Das Handy gibt die Datei nicht frei. Nimm stattdessen „Ohne Datei übertragen“.';i.value='';return}i.value='';load(t)};
+$('bpaste').onclick=()=>{if(load($('b-text').value))$('b-text').value=''};
 const ro=new ResizeObserver(()=>draw());ro.observe(document.body);
 setInterval(()=>{if(tab==='heute'&&!document.hidden){calc();heute()}},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 

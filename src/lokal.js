@@ -15,5 +15,11 @@ window.claude={use:async n=>({db,downloads,user:{id:async()=>'ich'}})[n]??null};
 addEventListener('storage',e=>{if(e.key===K)fire()});
 navigator.storage?.persist?.().catch(()=>{});
 addEventListener('DOMContentLoaded',()=>{document.getElementById('bhint').textContent='Deine Einträge liegen nur auf diesem Gerät. Gehen das Handy oder die Browserdaten verloren, sind auch sie weg. Speichere deshalb ab und zu eine Sicherung: Sie enthält alle Einträge, Getränke und Einstellungen.'});
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
+ const sw=navigator.serviceWorker,alt=!!sw.controller;let neu=false;
+ /* Neue Version übernehmen, sobald kein Formular offen und nichts eingetippt ist */
+ const laden=()=>{if(neu&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)&&!document.getElementById('b-text').value){neu=false;location.reload()}};
+ sw.addEventListener('controllerchange',()=>{if(alt){neu=true;laden()}});setInterval(laden,3000);
+ sw.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
+}
 }

@@ -16,7 +16,7 @@ def icon(px,name):
     i.resize((px,px),Image.LANCZOS).save(O/name)
 icon(192,'icon-192.png');icon(512,'icon-512.png')
 (O/'manifest.webmanifest').write_text(json.dumps({"name":"Mein Alkoholtracker","short_name":"Alkohol","lang":"de","start_url":"./","scope":"./","id":"./","display":"standalone","background_color":"#ffc928","theme_color":"#ffc928","icons":[{"src":f"icon-{p}.png","sizes":f"{p}x{p}","type":"image/png","purpose":u} for p in(192,512) for u in("any","maskable")]},ensure_ascii=False,indent=1))
-fs=sorted(str(p.relative_to(O)) for p in O.rglob('*') if p.is_file() and p.name!='sw.js' and not p.name.startswith('LICENSE'))
+fs=sorted(str(p.relative_to(O)) for p in O.rglob('*') if p.is_file() and p.name!='sw.js' and not p.name.startswith(('LICENSE','.')))
 v=hashlib.sha256(b''.join((O/f).read_bytes() for f in fs)).hexdigest()[:10]
 (O/'sw.js').write_text((H/'sw.js').read_text().replace('__V__',v).replace('__FILES__',json.dumps(['./']+fs)))
 print(v,fs)
