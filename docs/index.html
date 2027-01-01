@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Mein Alkoholtracker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#ffc928" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#4f1024" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css"><script src="lokal.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#170f0c);--ink:light-dark(#221405,#fbeede);--soft:light-dark(#6a5a4a,#c3ae9b);--line:light-dark(#e6dccf,#43332b);--card:light-dark(#f7f1e8,#251a15);--hero:light-dark(#ffc928,#4f1024);--fill:light-dark(#98183c,#ffc928);--glass:light-dark(#fff8e0,#6c2238);--acc:light-dark(#98183c,#ffc928);--on:light-dark(#fff,#221405)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:92px}
+h1,h2,h3,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:27px;margin-bottom:12px}h3{font-size:21px}p{margin:0}
+section{max-width:760px;margin:auto;padding:24px 16px 0}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.soft{color:var(--soft);font-size:15px}
+.hero{background:var(--hero)}
+.hero>div{max-width:760px;margin:auto;padding:20px 16px 0;display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:8px;align-items:end}
+.hero h1{font-size:22px;font-weight:600}.hero .big{font-size:76px;margin:10px 0 6px;white-space:nowrap}.hero .big small{font-size:34px}
+.hero .txt{align-self:start;padding-bottom:18px}.hero .txt p+p{margin-top:6px}#pnow{display:block;margin-top:10px;padding:8px 12px;white-space:nowrap;border-radius:12px;background:var(--ink);color:var(--hero);font-weight:600;text-align:left}
+#glass{display:block;width:172px;height:226px}#liquid{transition:transform .5s}
+svg text{font:600 13px Barlow,sans-serif;fill:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+.drink{display:flex;align-items:center;gap:10px;text-align:left;background:var(--card);border-radius:14px;padding:10px 12px;min-height:68px}
+.drink:active{background:var(--hero)}
+.drink svg{width:28px;height:36px;flex:none}.drink b{display:block;line-height:1.2;font-weight:600}.drink span span{font-size:14px;color:var(--soft)}
+.btn{background:var(--acc);color:var(--on);border-radius:12px;padding:10px 18px;font-weight:600}
+.btn2{border:1.5px solid var(--line);border-radius:12px;padding:8px 16px;font-weight:600}
+.wide{width:100%;margin-top:10px}
+ul{list-style:none;margin:0;padding:0}
+li button{width:100%;display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:10px;text-align:left;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+li b{font-weight:600}li .soft{display:block;overflow-wrap:anywhere}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding-bottom:6px}
+nav a{flex:1;max-width:200px;text-align:center;padding:15px 4px 11px;color:var(--soft);text-decoration:none;font-weight:600;border-top:4px solid transparent;margin-top:-1px}
+nav a[aria-current]{color:var(--ink);border-color:var(--acc)}
+#toast{position:fixed;bottom:80px;left:16px;right:16px;max-width:500px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:6}
+#toast button{font-weight:600;text-decoration:underline;padding:0 10px}
+#sync{background:var(--card);padding:8px 16px;font-size:14px;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal span{font-size:13px;color:var(--soft)}
+.cal button{position:relative;padding-bottom:12px!important;border-radius:10px;background:var(--card);overflow:hidden;min-height:50px;padding:0}
+.cal button i{position:absolute;inset:auto 0 0;background:var(--acc);height:7px}
+.cal button.free::after{content:"";position:absolute;bottom:4px;left:calc(50% - 4px);width:8px;height:8px;border:2px solid var(--soft);border-radius:50%}
+.cal button:disabled{opacity:.35;cursor:default}.cal button.now{font-weight:700;text-decoration:underline}.cal button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:-3px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:18px 12px;margin:20px 0 26px}.figs .big{font-size:38px}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;margin-bottom:16px}.seg button{flex:auto;padding:0 4px;font-size:15px;white-space:nowrap;border-radius:10px;font-weight:600}.seg button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+.bars{display:flex;gap:2px;height:150px;align-items:stretch;border-bottom:1px solid var(--soft);position:relative}
+.bars button{flex:1;padding:0;min-height:0;display:flex;align-items:flex-end;justify-content:center;border-radius:0}.bars i{display:block;width:100%;max-width:26px;background:var(--acc);border-radius:4px 4px 0 0}.bars button[aria-pressed=true]{background:var(--card)}
+.bars hr{position:absolute;left:0;right:0;margin:0;border:0;border-top:2px dashed var(--soft);pointer-events:none}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);padding-top:4px}
+.wd{display:grid;grid-template-columns:30px minmax(0,1fr) 54px;gap:8px;align-items:center;padding:4px 0}.wd i{display:block;height:14px;min-width:1px;background:var(--acc);border-radius:0 4px 4px 0}.wd span:last-child{text-align:right}
+label{display:block;font-weight:600;font-size:15px}
+input:not([type=checkbox]),select{display:block;width:100%;height:48px;font-size:16px;font-weight:400;margin-top:4px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}.full{grid-column:1/-1}
+fieldset{border:0;padding:0;margin:0}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--acc)}
+dialog{border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink);width:100%;max-width:560px;margin:auto auto 0;padding:20px 16px 24px;max-height:92dvh;overflow:auto}
+dialog::backdrop{background:#0009}
+#err{color:light-dark(#b00020,#ff9d9d);font-weight:600;min-height:1.5em}
+#curve{width:100%;height:170px;display:block;touch-action:pan-y}
+a{color:var(--acc)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="sync" role="status">Einträge werden geladen …</div>
+<main id="v-heute">
+ <div class="hero"><div>
+  <div class="txt"><h1>Alkohol diese Woche</h1><div class="big" id="wk"></div><p id="wktxt"></p><p id="today"></p><button id="pnow"></button></div>
+  <svg id="glass" viewBox="0 0 172 226" role="img" aria-labelledby="wk wktxt"><defs><clipPath id="gc"><path d="M72 12H164L153 214H83Z"/></clipPath></defs>
+   <path d="M66 6H170L158 226H78Z" fill="var(--glass)"/><g clip-path="url(#gc)"><g id="liquid"><rect x="60" y="12" width="112" height="214" fill="var(--fill)"/><ellipse cx="118" cy="12" rx="48" ry="5" fill="var(--fill)"/></g><path d="M80 12h13l8 202H88Z" fill="#fff" opacity=".16"/></g><g id="marks"></g></svg>
+ </div></div>
+ <section><h2>Was trinkst du?</h2><div class="grid" id="quick"></div><button class="btn2 wide" id="other">Anderes Getränk oder andere Uhrzeit</button></section>
+ <section id="bac"></section>
+ <section><div class="row"><h2>Heute</h2><span id="tsum" class="soft"></span></div><ul id="tlist"></ul></section>
+</main>
+<main id="v-verlauf" hidden>
+ <section><div class="row" style="margin-bottom:12px"><button class="btn2" id="mprev" aria-label="Voriger Monat">‹</button><h2 id="mname" style="margin:0"></h2><button class="btn2" id="mnext" aria-label="Nächster Monat">›</button></div>
+ <div class="cal" id="cal"></div><p class="soft" style="margin-top:8px">Je höher der Balken, desto mehr Alkohol. Ein Kreis steht für einen Tag ohne Eintrag, er zählt als alkoholfrei.</p>
+ <div class="row" style="margin-top:20px"><h3 id="dname"></h3><button class="btn2" id="dadd">Nachtragen</button></div><ul id="dlist"></ul></section>
+ <section><h2>Statistik</h2><div class="seg" id="seg"></div><p id="barinfo" aria-live="polite" style="min-height:1.5em;font-weight:600"></p><div class="bars" id="bars"></div><div class="axis" id="axis"></div>
+ <div class="figs" id="figs"></div><h3 style="margin-bottom:8px">Durchschnitt je Wochentag</h3><div id="wdays"></div>
+ <button class="btn2 wide" id="csv" style="margin-top:22px">Alle Einträge als CSV speichern</button></section>
+</main>
+<main id="v-einstellungen" hidden>
+ <section><h2>Meine Getränke</h2><ul id="dr"></ul><button class="btn2 wide" id="dnew">Getränk hinzufügen</button></section>
+ <section><fieldset id="set" disabled><h2>Wochenlimit</h2><label>Mein Limit in Gramm Alkohol pro Woche<input id="s-limit" inputmode="decimal" placeholder="kein Limit"></label>
+ <p class="soft" style="margin:8px 0 28px">Die Striche am Glas folgen der Deutschen Gesellschaft für Ernährung (2024): bis 27 g pro Woche risikoarm, bis 81 g moderat, darüber riskant. Ganz ohne Risiko ist laut DGE keine Menge. <a href="https://www.ptaheute.de/aktuelles/2024/09/02/dge-neue-referenzwerte-fuer-alkoholkonsum">Quelle</a></p>
+ <h2 id="body" style="scroll-margin-top:16px">Für die Promilleschätzung</h2><div class="two"><label>Gewicht in kg<input id="s-kg" inputmode="decimal"></label><label>Größe in cm<input id="s-cm" inputmode="numeric"></label><label>Geburtsjahr<input id="s-year" inputmode="numeric"></label><label>Geschlecht<select id="s-sex"><option value="">keine Angabe</option><option value="f">weiblich</option><option value="m">männlich</option></select></label>
+ <label class="full">Abbau pro Stunde<select id="s-beta"><option value="0.1">0,10 ‰ (langsam)</option><option value="0.15">0,15 ‰ (üblich)</option><option value="0.2">0,20 ‰ (schnell)</option></select></label></div>
+ <p class="soft" style="margin:8px 0 28px">Gerechnet wird mit Watson-Formel und Widmark. Ohne Angabe beim Geschlecht gilt der höhere, vorsichtigere Wert. Essen, Medikamente und Krankheiten sind nicht berücksichtigt.</p>
+ <h2>Tageswechsel</h2><label>Ein neuer Tag beginnt um<select id="s-cut"><option value="0">0 Uhr</option><option value="3">3 Uhr</option><option value="5">5 Uhr</option><option value="6">6 Uhr</option></select></label><p class="soft" style="margin-top:8px">So zählt ein Getränk um 1 Uhr nachts noch zum Abend davor.</p></fieldset>
+ <p id="saved" role="status" style="min-height:1.5em;font-weight:600;margin-top:12px"></p></section>
+ <section><h2>Sicherung</h2><p class="soft" id="bhint">Die Datei enthält alle Einträge, Getränke und Einstellungen. Damit kannst du sie aufheben oder auf ein anderes Gerät mitnehmen.</p>
+ <button class="btn2 wide" id="bsave">Sicherung speichern</button><button class="btn2 wide" id="bload">Sicherung einlesen</button><input type="file" id="bfile" accept=".json,application/json" hidden aria-label="Sicherungsdatei"><p id="bmsg" role="status" style="min-height:1.5em;font-weight:600;margin-top:12px"></p></section>
+</main>
+<nav aria-label="Ansichten"><a href="#heute">Heute</a><a href="#verlauf">Verlauf</a><a href="#einstellungen">Einstellungen</a></nav>
+<div id="toast" role="status" hidden><span></span><button id="undo">Rückgängig</button></div>
+<dialog id="dlg" aria-labelledby="dt"><form id="f" novalidate><h2 id="dt"></h2><div class="two">
+ <label class="full">Name<input id="f-name" maxlength="60" autocomplete="off"></label>
+ <label>Menge in ml<input id="f-ml" inputmode="decimal" autocomplete="off"></label><label>Alkohol in % vol<input id="f-pct" inputmode="decimal" autocomplete="off"></label>
+ <label class="e">Anzahl<input id="f-n" inputmode="numeric" autocomplete="off"></label><label>Preis pro Stück in €<input id="f-price" inputmode="decimal" placeholder="optional" autocomplete="off"></label>
+ <label>Symbol<select id="f-kind"><option value="beer">Bier</option><option value="wine">Wein</option><option value="flute">Sekt</option><option value="shot">Schnaps</option><option value="long">Longdrink</option></select></label>
+ <label class="full e">Zeitpunkt (leer = jetzt)<input id="f-at" type="datetime-local"></label>
+ <label class="full e">Notiz<input id="f-note" maxlength="300" placeholder="optional" autocomplete="off"></label>
+ <label class="full chk" id="favl"><input type="checkbox" id="f-fav">Auch in „Meine Getränke“ aufnehmen</label></div>
+ <p id="err" role="alert"></p><button class="btn wide" id="save">Speichern</button><div class="two" style="margin-top:10px"><button type="button" class="btn2" id="cancel">Abbrechen</button><button type="button" class="btn2" id="del">Löschen</button></div></form></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),H=36e5,KEY='alkoholtracker.outbox.v1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const nf=(x,d=0)=>(+x||0).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const num=s=>{s=String(s).trim().replace(/\s/g,'').replace(',','.');return s===''?null:/^\d+(\.\d+)?$/.test(s)?+s:NaN};
+const gr=e=>(+e.ml||0)*(+e.pct||0)*.008*(+e.n||1);
+const eur=x=>(+x||0).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const hm=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const local=t=>{const d=new Date(t);return key(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const vol=ml=>ml>=100?nf(ml/1000,ml%100?2:1)+' l':nf(ml/10,ml%10?1:0)+' cl';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const BASE=[['d1','Bier','beer',500,5],['d2','Kleines Bier','beer',330,5],['d3','Wein','wine',200,12.5],['d4','Sekt','flute',100,11],['d5','Schnaps','shot',20,38],['d6','Longdrink','long',250,6.4]].map(([id,name,kind,ml,pct],o)=>({id,name,kind,ml,pct,o}));
+const DEF={limit:null,kg:null,cm:null,year:null,sex:'',beta:.15,cut:5};
+const ICON={beer:'<path d="M5 8h15v25H5z" fill="var(--fill)"/><path d="M4 3h17v7H4z" fill="var(--hero)"/><path d="M20 13h6v13h-6" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M4 3h17v31H4z"/>',wine:'<path d="M7 11h14c0 8-3 10-7 10s-7-2-7-10z" fill="var(--fill)"/><path d="M6 3h16c2 13-2 19-8 19S4 16 6 3zM14 22v11M8 34h12"/>',flute:'<path d="M10 9h8l-1 12c-1 3-5 3-6 0z" fill="var(--hero)"/><path d="M9 2h10l-2 20c-1 3-5 3-6 0zM14 24v9M9 34h10"/>',shot:'<path d="M7 19h14l-1 13H8z" fill="var(--hero)"/><path d="M5 12h18l-3 21H8z"/>',long:'<path d="M7 12h14v21H7z" fill="var(--fill)"/><path d="M6 6h16v28H6zM15 20 20 1"/>'};
+const icon=k=>`<svg viewBox="0 0 28 36" aria-hidden="true" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round">${ICON[k]||ICON.beer}</svg>`;
+
+/* Speicher: Änderungen liegen im Ausgangskorb, bis die Datenbank sie bestätigt */
+let box={};try{box=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const srv={log:{},drinks:{},settings:null},ok={log:0,drinks:0,settings:0};
+let db=null,root='',mode='load',busy=false,failed=false,stale=false;
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(box));return true}catch{return false}};
+const view=c=>{const m={...srv[c]};for(const p in box)if(p.startsWith(c+'/')){const i=p.slice(c.length+1);if(box[p])m[i]=box[p];else delete m[i]}return m};
+let L=[],D=[],S=DEF,days={};
+const dkey=t=>{const d=new Date(t);d.setHours(d.getHours()-S.cut);return key(d)};
+function calc(){S={...DEF,...(box.settings||srv.settings||{})};
+ L=Object.entries(view('log')).map(([id,e])=>({...e,id})).filter(e=>e.at>0).sort((a,b)=>b.at-a.at);
+ const m=view('drinks');D=[...BASE.filter(b=>!m[b.id]),...Object.entries(m).map(([id,d])=>({...d,id}))].filter(d=>!d.hidden).sort((a,b)=>(a.o??1e15)-(b.o??1e15));
+ days={};for(const e of L){const k=dkey(e.at),x=days[k]??={g:0,p:0,l:[]};x.g+=gr(e);x.p+=(+e.price||0)*(+e.n||1);x.l.push(e)}}
+function put(p,data){box[p]=data;const stored=keep();render();flush();if(!stored&&!db)say('Dieser Browser speichert nichts dauerhaft.')}
+const refOf=p=>db.doc(root+(p==='settings'?'/settings':'/app/'+p));
+async function flush(){if(!db||busy)return;busy=true;failed=false;
+ try{for(let p;p=Object.keys(box)[0];){const v=box[p],r=refOf(p);v?await r.set(v):await r.delete();
+  if(p==='settings')srv.settings=v;else{const[c,i]=p.split('/');if(v)srv[c][i]=v;else delete srv[c][i]}
+  if(box[p]===v){delete box[p];keep()}}}catch{failed=true}
+ busy=false;status()}
+setInterval(()=>{if(Object.keys(box).length)flush()},2e4);addEventListener('online',flush);
+function status(){const s=$('sync'),n=Object.keys(box).length;let t='';
+ if(mode==='load')t=stale?'Keine Verbindung zum Speicher. Neue Einträge bleiben vorerst auf diesem Gerät.':'Einträge werden geladen …';
+ else if(mode==='local')t='Gerade nur auf diesem Gerät gespeichert.';
+ else if(failed&&n)t=n+(n===1?' Änderung ist':' Änderungen sind')+' noch nicht übertragen. Neuer Versuch folgt von selbst.';
+ s.textContent=t;s.hidden=!t;$('set').disabled=!(mode==='local'||ok.settings)}
+async function connect(){const T=setTimeout(()=>{stale=true;status()},1e4);
+ try{const[d,u]=await Promise.all([window.claude?.use('db'),window.claude?.use('user')]),id=await u?.id();
+  if(!d||!id){clearTimeout(T);mode='local';status();return}
+  db=d;root='data/users/'+id;
+  const end=()=>{clearTimeout(T);mode='local';db=null;status()};
+  const done=(c,s)=>{if(!s.metadata.fromCache)ok[c]=1;if(ok.log&&ok.drinks&&ok.settings){clearTimeout(T);mode='db'}render();if(c==='settings')fillSet()};
+  for(const c of['log','drinks'])db.collection(root+'/app/'+c).onSnapshot(s=>{srv[c]=Object.fromEntries(s.docs.map(x=>[x.id,x.data()]));done(c,s)},end);
+  db.doc(root+'/settings').onSnapshot(s=>{srv.settings=s.exists?s.data():null;done('settings',s)},end);
+  flush();
+ }catch{clearTimeout(T);mode='local';status()}}
+
+/* Promille: Watson-Körperwasser, Widmark, Aufnahme über 30 Minuten, kein Resorptionsabzug */
+const M5=3e5;
+function curve(beta){if(!(S.kg&&S.cm&&S.year))return null;const now=Date.now(),age=new Date().getFullYear()-S.year;
+ const m=2.447-.09516*age+.1074*S.cm+.3362*S.kg,f=-2.097+.1069*S.cm+.2466*S.kg,w=S.sex==='m'?m:S.sex==='f'?f:Math.min(m,f);
+ const ds=L.filter(e=>e.at<=now&&e.at>now-72*H);if(!ds.length||w<=0)return null;
+ let t=Math.min(...ds.map(e=>e.at)),c=0,p=[];
+ for(let i=0;i<3000;i++,t+=M5){if(c<=0){if(t>now)break;p=[]}
+  p.push([t,c]);let a=0;for(const e of ds){const o=Math.min(t+M5,e.at+18e5)-Math.max(t,e.at);if(o>0)a+=gr(e)*o/18e5}
+  c=Math.max(0,c+a*.8/(1.055*w)-beta/12);if(c===0&&t+M5>now){p.push([t+M5,0]);break}}
+ const end=p.at(-1)?.[0];if(!end||end<=now||p.length<3)return null;
+ const at=x=>{const i=Math.max(0,Math.min(p.length-2,Math.floor((x-p[0][0])/M5))),[a,y]=p[i],[,z]=p[i+1];return y+(z-y)*Math.min(1,Math.max(0,(x-a)/M5))};
+ const over=p.filter(q=>q[1]>=.5&&q[0]>=now).at(-1)?.[0];return{p,end,at,over,now:at(now)}}
+let C=null;
+function bac(){const el=$('bac'),body=S.kg&&S.cm&&S.year;C=curve(S.beta);$('pnow').textContent=body?`Jetzt ca. ${nf(C?.now,2)} ‰`:'Promille einrichten';
+ if(!(S.kg&&S.cm&&S.year)){el.innerHTML='<h2>Promille</h2><p>Mit Gewicht, Größe und Geburtsjahr schätzt die App deinen Promillewert und wann er wieder bei null ist.</p><button class="btn2 setup" style="margin-top:10px">Körperdaten eintragen</button>';return}
+ if(!C){el.innerHTML='<h2>Promille</h2><p>Nach deinen Einträgen geschätzt bei 0,0 ‰.</p>';return}
+ const slow=curve(.1);
+ el.innerHTML=`<h2>Promille</h2><div class="row" style="align-items:end"><div class="big" style="font-size:52px">${nf(C.now,2)} ‰</div><p style="text-align:right">${C.over?`unter 0,5 ‰ gegen ${hm(C.over+M5)}<br>`:''}bei null gegen <b>${hm(C.end)}</b></p></div><svg id="curve" role="img" aria-label="Geschätzter Promilleverlauf"></svg><p class="soft">${S.beta>.1&&slow?`Baust du langsam ab, erst gegen ${hm(slow.end)}. `:''}Grobe Schätzung, sie sagt nicht, ob du fahren darfst.</p>`;draw();
+ const sv=$('curve');sv.onpointermove=sv.onpointerdown=e=>draw(e.offsetX);sv.onpointerleave=()=>draw()}
+function draw(px){const s=$('curve');if(!s||!C)return;const w=s.clientWidth,h=170,a=C.p[0][0],b=C.end,mx=Math.max(.6,...C.p.map(q=>q[1]))*1.12,X=t=>(t-a)/(b-a)*w,Y=v=>h-22-v/mx*(h-44);
+ if(!w)return;const t=px==null?Date.now():a+Math.max(0,Math.min(w,px))/w*(b-a),v=C.at(t),x=X(t),an=x<60?'start':x>w-60?'end':'middle';
+ const d=C.p.map((q,i)=>(i?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('');
+ s.innerHTML=`<path d="${d}L${w} ${Y(0)}L0 ${Y(0)}Z" fill="var(--acc)" opacity=".14"/><path d="M0 ${Y(.5)}H${w}" stroke="var(--soft)" stroke-dasharray="4 4"/><text x="${w}" y="${Y(.5)-5}" text-anchor="end">0,5 ‰</text><path d="M0 ${Y(0)}H${w}" stroke="var(--soft)"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2"/><path d="M${x} 20V${Y(0)}" stroke="var(--ink)"/><circle cx="${x}" cy="${Y(v)}" r="5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/><text x="${x}" y="13" text-anchor="${an}">${px==null?'jetzt':hm(t)+' · '+nf(v,2)+' ‰'}</text><text x="0" y="${h-5}">${hm(a)}</text><text x="${w}" y="${h-5}" text-anchor="end">${hm(b)}</text>`}
+
+/* Ansichten */
+const today=()=>{const[y,m,d]=dkey(Date.now()).split('-');return new Date(y,m-1,d)};
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n),mon=d=>add(d,-(d.getDay()+6)%7);
+const sum=(a,n,k='g')=>{let s=0;for(let i=0;i<n;i++)s+=days[key(add(a,i))]?.[k]||0;return s};
+const item=e=>`<li><button data-e="${esc(e.id)}"><span>${hm(e.at)}</span><span><b>${+e.n>1?nf(e.n)+' × ':''}${esc(e.name)}</b><span class="soft">${vol(e.ml)}, ${nf(e.pct,e.pct%1?1:0)} %${e.note?' · '+esc(e.note):''}</span></span><b>${nf(gr(e))} g</b></button></li>`;
+const list=(k,empty)=>days[k]?days[k].l.map(item).join(''):`<li class="soft">${empty}</li>`;
+let month=null,sel=null,range='w',pick=null;
+function heute(){const t=today(),k=key(t),g=sum(mon(t),7),lim=S.limit;
+ $('wk').innerHTML=nf(g)+' <small>g</small>';
+ $('wktxt').textContent=!g?'Noch nichts eingetragen.':lim?(g<=lim?`Noch ${nf(lim-g)} g bis zu deinem Limit.`:`${nf(g-lim)} g über deinem Limit.`):g<=27?'Nach DGE risikoarm.':g<=81?'Nach DGE moderat.':'Nach DGE riskant.';
+ $('today').textContent='Heute '+nf(days[k]?.g)+' g';
+ const mx=Math.max(81,lim||0,g)*1.12,y=v=>214-v/mx*202;$('liquid').style.visibility=g?'':'hidden';$('liquid').style.transform=`translateY(${y(g)-12}px)`;
+ const ms=[[27,'27 g'],[81,'81 g']].filter(m=>!lim||Math.abs(y(m[0])-y(lim))>17);if(lim)ms.push([lim,'Limit']);
+ $('marks').innerHTML=ms.map(([v,l])=>`<path d="M62 ${y(v)}H100" stroke="var(--ink)" stroke-width="${l==='Limit'?4:2}"/><text x="57" y="${y(v)+5}" text-anchor="end">${l}</text>`).join('');
+ $('quick').innerHTML=D.map(d=>`<button class="drink" data-d="${esc(d.id)}">${icon(d.kind)}<span><b>${esc(d.name)}</b><span>${vol(d.ml)} · ${nf(gr(d))} g</span></span></button>`).join('');
+ $('tlist').innerHTML=list(k,'Noch kein Getränk.');$('tsum').textContent=days[k]?.p?eur(days[k].p):'';bac()}
+function verlauf(){const t=today();month??=new Date(t.getFullYear(),t.getMonth(),1);sel??=key(t);
+ const first=L.length?dkey(L.at(-1).at):null,y=month.getFullYear(),m=month.getMonth(),n=new Date(y,m+1,0).getDate();
+ $('mname').textContent=month.toLocaleDateString('de-DE',{month:'long',year:'numeric'});$('mnext').disabled=new Date(y,m+1,1)>t;
+ let h='Mo Di Mi Do Fr Sa So'.split(' ').map(x=>`<span>${x}</span>`).join('')+'<span></span>'.repeat((month.getDay()+6)%7);
+ for(let i=1;i<=n;i++){const d=new Date(y,m,i),k=key(d),g=days[k]?.g||0,free=!days[k]&&first&&k>=first&&k<key(t);
+  h+=`<button data-k="${k}" ${d>t?'disabled':''} class="${free?'free':''} ${k===key(t)?'now':''}" aria-pressed="${k===sel}" aria-label="${d.toLocaleDateString('de-DE',{day:'numeric',month:'long'})}, ${g?nf(g)+' Gramm':free?'alkoholfrei':'kein Eintrag'}">${i}${g?`<i style="height:${Math.min(22,5+g/5)}px"></i>`:''}</button>`}
+ $('cal').innerHTML=h;const[a,b,c]=sel.split('-'),sd=new Date(a,b-1,c);
+ $('dname').textContent=sd.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+(days[sel]?', '+nf(days[sel].g)+' g':'');$('dlist').innerHTML=list(sel,'Kein Eintrag.');
+ stats(t,first)}
+function stats(t,first){$('seg').innerHTML=[['d','30 Tage'],['w','12 Wochen'],['m','12 Monate'],['a','Alles']].map(([k,l])=>`<button data-r="${k}" aria-pressed="${k===range}">${l}</button>`).join('');
+ const f=first?first.split('-'):null,fd=f?new Date(f[0],f[1]-1,f[2]):t,df=(a,b)=>Math.round((Date.UTC(b.getFullYear(),b.getMonth(),b.getDate())-Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()))/864e5),sh=d=>d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric'});
+ let B=[];if(range==='d')for(let i=29;i>=0;i--){const d=add(t,-i);B.push([d,1,d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'}),sh(d)])}
+ else if(range==='w')for(let i=11;i>=0;i--){const d=add(mon(t),-7*i);B.push([d,7,'Woche ab '+sh(d),sh(d)])}
+ else{const c=range==='m'?11:Math.max(0,(t.getFullYear()-fd.getFullYear())*12+t.getMonth()-fd.getMonth());for(let i=c;i>=0;i--){const d=new Date(t.getFullYear(),t.getMonth()-i,1);B.push([d,new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),d.toLocaleDateString('de-DE',{month:'long',year:'numeric'}),d.toLocaleDateString('de-DE',{month:'short',year:'2-digit'})])}}
+ const V=B.map(b=>sum(b[0],b[1])),lim=range==='w'&&S.limit,mx=Math.max(20,lim||0,...V)*1.05,pi=pick!=null&&pick<B.length?pick:B.length-1;
+ $('barinfo').textContent=`${B[pi][2]}: ${nf(V[pi])} g`;
+ $('bars').innerHTML=V.map((v,i)=>`<button data-b="${i}" aria-pressed="${i===pi}" aria-label="${B[i][2]}: ${nf(v)} Gramm"><i style="height:${v/mx*100}%"></i></button>`).join('')+(lim?`<hr style="bottom:${lim/mx*100}%">`:'');
+ $('axis').innerHTML=`<span>${B[0][3]}</span>${lim?'<span>gestrichelt: dein Limit</span>':''}<span>${B.length>1?B.at(-1)[3]:''}</span>`;
+ let a=B[0][0];if(fd>a)a=fd;const n=df(a,t)+1,full=n-(days[key(t)]?0:1);let free=0;const w=Array(7).fill(0),wn=Array(7).fill(0);
+ let best=0,run=0;for(let i=0,N=first?df(fd,t):0;i<N;i++){if(days[key(add(fd,i))])run=0;else best=Math.max(best,++run)}if(days[key(t)])run=0;
+ for(let i=0;i<full;i++){const d=add(a,i),x=days[key(d)],j=(d.getDay()+6)%7;if(!x)free++;w[j]+=x?.g||0;wn[j]++}
+ const g=sum(a,n),F=first?[[nf(g/Math.max(7,n)*7)+' g','im Schnitt pro Woche'],[`${free} von ${full}`,'Tagen alkoholfrei'],[nf(run),`Tage am Stück ohne, Rekord ${best}`],[eur(sum(a,n,'p')),'ausgegeben'],[nf(g*7)+' kcal','allein aus dem Alkohol']]:[];
+ $('figs').innerHTML=first?F.map(([x,l])=>`<div><div class="big">${x}</div><p class="soft">${l}</p></div>`).join(''):'<p class="soft full">Sobald du etwas einträgst, stehen hier deine Zahlen.</p>';
+ const av=w.map((x,i)=>wn[i]?x/wn[i]:0),am=Math.max(1,...av);$('wdays').innerHTML=av.map((x,i)=>`<div class="wd"><span>${'Mo Di Mi Do Fr Sa So'.split(' ')[i]}</span><i style="width:${x/am*100}%"></i><span>${nf(x)} g</span></div>`).join('');
+ $('csv').hidden=!dl||!L.length}
+function drinks(){$('dr').innerHTML=D.map(d=>`<li><button data-f="${esc(d.id)}"><span class="drink" style="background:none;padding:0;min-height:0">${icon(d.kind)}</span><span><b>${esc(d.name)}</b><span class="soft">${vol(d.ml)}, ${nf(d.pct,d.pct%1?1:0)} %${d.price?', '+eur(d.price):''}</span></span><b>${nf(gr(d))} g</b></button></li>`).join('')||'<li class="soft">Keine Getränke.</li>'}
+const SF=['limit','kg','cm','year','sex','beta','cut'];
+function fillSet(){for(const k of SF){const e=$('s-'+k);if(e!==document.activeElement)e.value=S[k]==null?'':String(S[k]).replace('.',e.tagName==='INPUT'?',':'.')}}
+const RNG={limit:[1,2000],kg:[30,300],cm:[120,230],year:[1900,new Date().getFullYear()-10]};
+for(const k of SF)$('s-'+k).addEventListener('change',e=>{let v=e.target.value;if(k!=='sex')v=num(v);const r=RNG[k];
+ if(v!==null&&r&&!(v>=r[0]&&v<=r[1])){$('saved').textContent=`Bitte einen Wert zwischen ${r[0]} und ${r[1]} eingeben. Nicht gespeichert.`;return}
+ put('settings',{...S,[k]:v});$('saved').textContent='Gespeichert.'});
+let dl=null,tab='heute',toBody=false;
+function render(){calc();if(tab==='heute')heute();else if(tab==='verlauf')verlauf();else drinks();$('bsave').hidden=!dl;status()}
+function go(top){const h=location.hash.slice(1);tab=['heute','verlauf','einstellungen'].includes(h)?h:'heute';for(const a of document.querySelectorAll('nav a')){const me=a.hash==='#'+tab;$('v-'+a.hash.slice(1)).hidden=!me;me?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}render();if(tab==='einstellungen')fillSet();if(top)scrollTo(0,0);if(toBody&&tab==='einstellungen'){$('body').scrollIntoView();toBody=false}}
+addEventListener('hashchange',()=>go(true));
+
+/* Eingaben */
+let undo=null,tt;
+function say(t,u){undo=u;$('toast').firstElementChild.textContent=t;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,7e3)}
+$('undo').onclick=()=>{undo?.();$('toast').hidden=true};
+const clean=({id,...e})=>e;
+let form=null;const FF=['name','ml','pct','n','price','kind','at','note','fav'];
+const vals=()=>Object.fromEntries(FF.map(k=>[k,k==='fav'?$('f-fav').checked:$('f-'+k).value]));
+function open(f,v){form=f;const e=f.type==='log';$('dt').textContent=e?(f.id?'Eintrag ändern':'Getränk eintragen'):f.id?'Getränk ändern':'Neues Getränk';
+ for(const x of document.querySelectorAll('#f .e'))x.hidden=!e;$('favl').hidden=!e||!!f.id;$('del').hidden=!f.id;$('err').textContent='';
+ for(const k of FF)k==='fav'?$('f-fav').checked=!!v.fav:$('f-'+k).value=v[k]??(k==='kind'?'beer':k==='n'?'1':'');$('dlg').showModal()}
+const str=x=>x==null?'':String(x).replace('.',',');
+const shown=e=>({...e,ml:str(e.ml),pct:str(e.pct),price:str(e.price),n:str(e.n||1)});
+$('f').onsubmit=ev=>{ev.preventDefault();const v=vals(),e={name:v.name.trim(),kind:v.kind,ml:num(v.ml),pct:num(v.pct),price:num(v.price)},log=form.type==='log';let m='';
+ if(!e.name)m='Bitte einen Namen eingeben.';else if(!(e.ml>0&&e.ml<=5000))m='Bitte eine Menge zwischen 1 und 5000 ml eingeben.';else if(e.pct===null||!(e.pct>=0&&e.pct<=96))m='Bitte einen Alkoholgehalt zwischen 0 und 96 % eingeben.';else if(Number.isNaN(e.price))m='Bitte den Preis als Zahl eingeben.';
+ let at=0,n=1;if(log){n=num(v.n);at=v.at?new Date(v.at).getTime():Date.now();if(form.id&&v.at&&v.at===local(form.at))at=form.at;if(!m&&!(n>=1&&n<=50&&n%1===0))m='Bitte eine Anzahl zwischen 1 und 50 eingeben.';else if(!m&&!(at>0))m='Bitte den Zeitpunkt prüfen.';else if(!m&&at>Date.now()+6e4)m='Der Zeitpunkt liegt in der Zukunft.'}
+ if(m){$('err').textContent=m;return}
+ const f=form;$('dlg').close();
+ if(log){if(!f.id&&v.fav)put('drinks/'+uid(),{...e,o:Date.now()});const id=f.id||uid();put('log/'+id,{...e,n,at,note:v.note.trim()});say(`${e.name} gespeichert, ${nf(gr({...e,n}))} g`,f.id?null:()=>put('log/'+id,null))}
+ else put('drinks/'+(f.id||uid()),{...e,o:f.o??Date.now()})};
+$('cancel').onclick=()=>$('dlg').close();$('dlg').addEventListener('close',()=>form=null);
+$('del').onclick=()=>{const f=form;$('dlg').close();
+ if(f.type==='log'){const o=L.find(x=>x.id===f.id);put('log/'+f.id,null);if(o)say('Eintrag gelöscht',()=>put('log/'+f.id,clean(o)))}
+ else{const o=D.find(x=>x.id===f.id);if(!o)return;const b=BASE.some(x=>x.id===f.id);put('drinks/'+f.id,b?{hidden:true}:null);say('Getränk entfernt, Einträge bleiben',()=>put('drinks/'+f.id,clean(o)))}};
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='pnow'||b.classList.contains('setup')){if(b.id==='pnow'&&S.kg&&S.cm&&S.year)$('bac').scrollIntoView({block:'start'});else{toBody=true;location.hash='einstellungen'}return}const x=b.dataset;
+ if(x.d){const d=D.find(q=>q.id===x.d),id=uid();put('log/'+id,{name:d.name,kind:d.kind,ml:d.ml,pct:d.pct,price:d.price??null,n:1,at:Date.now(),note:''});say(`${d.name} eingetragen, ${nf(gr(d))} g`,()=>put('log/'+id,null))}
+ else if(x.e){const e=L.find(q=>q.id===x.e);if(e)open({type:'log',id:e.id,at:e.at},{...shown(e),at:local(e.at)})}
+ else if(x.f){const d=D.find(q=>q.id===x.f);if(d)open({type:'drink',id:d.id,o:d.o},shown(d))}
+ else if(x.k){sel=x.k;verlauf()}else if(x.r){range=x.r;pick=null;verlauf()}else if(x.b){pick=+x.b;verlauf()}});
+$('other').onclick=()=>open({type:'log'},{});$('dnew').onclick=()=>open({type:'drink'},{});
+$('dadd').onclick=()=>open({type:'log'},{at:sel===key(today())?'':sel+'T20:00'});
+$('mprev').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()-1,1);verlauf()};$('mnext').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()+1,1);verlauf()};
+window.claude?.use('downloads').then(d=>{dl=d;render()}).catch(()=>{});
+$('csv').onclick=async()=>{const q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+ const data='\ufeff'+['Datum;Uhrzeit;Getränk;Anzahl;ml;% vol;Gramm Alkohol;Preis pro Stück;Notiz',...[...L].reverse().map(e=>[key(new Date(e.at)),hm(e.at),q(e.name),e.n||1,str(e.ml),str(e.pct),nf(gr(e),1).replace('.',''),str(e.price),q(e.note)].join(';'))].join('\r\n');
+ try{await dl.save({filename:'alkoholtracker.csv',data})}catch{say('Die Datei wurde nicht gespeichert.')}};
+/* Sicherung: gleiche Kennungen ersetzen sich, doppelt Einlesen verdoppelt nichts */
+const ready=()=>mode==='local'||(ok.log&&ok.drinks&&ok.settings);
+$('bsave').onclick=async()=>{if(!ready()){$('bmsg').textContent='Die Einträge sind noch nicht vollständig geladen.';return}
+ const data=JSON.stringify({app:'alkoholtracker',version:1,log:view('log'),drinks:view('drinks'),settings:box.settings||srv.settings||null},null,1);
+ try{await dl.save({filename:`alkoholtracker-sicherung-${key(new Date())}.json`,data});$('bmsg').textContent='Sicherung erstellt.'}catch{$('bmsg').textContent='Die Datei wurde nicht gespeichert.'}};
+$('bload').onclick=()=>$('bfile').click();
+const okId=i=>/^[\w-]{1,60}$/.test(i)&&i!=='__proto__',inR=(x,a,b)=>typeof x==='number'&&x>=a&&x<=b,txt=(x,n)=>String(x??'').slice(0,n);
+const base=d=>d&&inR(d.ml,.1,5000)&&inR(d.pct,0,96)&&d.name?{name:txt(d.name,60),kind:ICON[d.kind]?d.kind:'beer',ml:d.ml,pct:d.pct,price:inR(d.price,0,1e5)?d.price:null}:null;
+$('bfile').onchange=async ev=>{const file=ev.target.files[0];ev.target.value='';if(!file)return;const m=$('bmsg');
+ if(!ready()){m.textContent='Die Einträge sind noch nicht vollständig geladen. Bitte gleich noch einmal versuchen.';return}
+ let j;try{j=JSON.parse(await file.text())}catch{}
+ if(j?.app!=='alkoholtracker'||j.version!==1||typeof j.log!=='object'){m.textContent='Das ist keine Sicherung dieser App. Es wurde nichts geändert.';return}
+ const ops={};let n=0,bad=0;
+ for(const[i,e]of Object.entries(j.log||{})){const b=base(e);if(okId(i)&&b&&inR(e.at,1,4e12)){ops['log/'+i]={...b,n:inR(e.n,1,50)?e.n:1,at:e.at,note:txt(e.note,300)};n++}else bad++}
+ for(const[i,d]of Object.entries(j.drinks||{})){const b=base(d);if(okId(i)&&(b||d?.hidden))ops['drinks/'+i]=d.hidden?{hidden:true}:{...b,o:inR(d.o,0,1e15)?d.o:Date.now()};else bad++}
+ if(j.settings&&typeof j.settings==='object'){const q={...DEF};for(const k of SF){const v=j.settings[k];if(k==='sex'?['','m','f'].includes(v):k==='beta'?[.1,.15,.2].includes(v):k==='cut'?[0,3,5,6].includes(v):inR(v,...RNG[k]))q[k]=v}ops.settings=q}
+ Object.assign(box,ops);const st=keep();render();fillSet();flush();
+ m.textContent=(n===1?'1 Eintrag':nf(n)+' Einträge')+' eingelesen.'+(bad?` ${bad} fehlerhafte ausgelassen.`:'')+(st?'':' Der Browser konnte sie nicht dauerhaft sichern.')};
+const ro=new ResizeObserver(()=>draw());ro.observe(document.body);
+setInterval(()=>{if(tab==='heute'&&!document.hidden){calc();heute()}},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+
+/* Offenes Formular übersteht eine neue Version */
+window.claude?.hot?.snapshot?.(()=>form?{form,v:vals()}:{});
+const start=d=>{go();if(d?.form)open(d.form,d.v)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+connect();
+}
+</script></body></html>

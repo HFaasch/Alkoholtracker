@@ -1,0 +1,4 @@
+sicherung*.json
+alkoholtracker-sicherung*.json
+*.csv
+__pycache__/
